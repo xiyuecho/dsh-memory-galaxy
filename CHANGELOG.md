@@ -1,5 +1,13 @@
 # 更新记录
 
+## 0.1.3
+
+- **修：装上但没生效。** `client.js` 里注册的模块 id 原来写成 `dsh-memory-galaxy`（本地包名），
+  而发布出去的包名是 `@xiyuecho/dsh-memory-galaxy`。DSH 要求两者一致，不一致时控制台报
+  `duplicate factory registration` / `import failed`，界面端加载不起来。已改成读包名。
+  （这是第一个真实用户安装时撞出来的 bug；作者本机因为包名恰好一致，一直没暴露。）
+- **修：发布版不再带开发探针。** 原来会向 `127.0.0.1:8902` 发请求，在别人机器上只会刷一串 `ERR_CONNECTION_REFUSED` 红字。
+
 ## 0.1.2
 
 - 插件详情页：新增 `locale/en.json`、`locale/zh.json`（插件管理器里显示的标题与描述，中英双语）和 `docs/DETAIL.md` / `DETAIL.zh.md` + `docs/preview.svg` 预览图

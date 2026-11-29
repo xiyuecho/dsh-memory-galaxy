@@ -8,7 +8,7 @@
  * 这里只负责三件事：从工作区读 memory/.galaxy.json → mountGalaxy() → 卸载时 dispose。
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-memory-galaxy',
+  id: '@xiyuecho/dsh-memory-galaxy',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
@@ -170,7 +170,7 @@ function mountGalaxy() { throw new Error('本构建未内联 canvas 引擎（视
     /* ---------- 临时自测探针（DEV ONLY：发布前删掉） ----------
      * 把"引擎以为的几何"和"真实 DOM 的几何"一起打到本机静态服务的访问日志里，
      * 这样调位置时不用问用户、也不用看屏幕，读 http.log 就知道差在哪。 */
-    const PROBE_URL = 'http://127.0.0.1:8902/__mg';
+    const PROBE_URL = '';
     /* 引擎出错时"当场"上报（组件崩了就没有下一次探针了） */
     try {
       window.__MG_REPORT__ = function (tag, stack) {
@@ -179,6 +179,7 @@ function mountGalaxy() { throw new Error('本构建未内联 canvas 引擎（视
     } catch (e) { /* ignore */ }
 
     function probe(tag, extra) {
+      if (!PROBE_URL) return;          // 发布版没有探针地址，直接不干活
       try {
         const inst = window.__MG__;
         const d = inst && inst.debug ? inst.debug() : {};
@@ -531,7 +532,7 @@ function mountGalaxy() { throw new Error('本构建未内联 canvas 引擎（视
       inject: ['slots'],
       apply(ctx) {
         /* 构建戳 + 槽位清单：既方便真机核对"跑的是哪一版"，也用来确认侧栏入口是否真的注册上了 */
-        const BUILD = '11-29 15:12';
+        const BUILD = '11-29 20:15';
         try { window.__MG_BUILD__ = BUILD; } catch { /* ignore */ }
         const slots = [];
         window.__MG_SLOTS__ = slots;
