@@ -1,6 +1,8 @@
 # 记忆星系 · Memory Galaxy
 
-> 析鱼 / **xiyuecho**
+> 析鱼之声 · **xiyuecho**
+>
+> 「析鱼」是作者，「echo」是回响 —— 合起来才是这个名字。
 >
 > 一个带**生命周期**的长期记忆系统，给 DSH（DeepSeek Harness）用。附一张能转的 3D 星图。
 
@@ -116,4 +118,4 @@ your-workspace/
 
 ## 许可
 
-MIT © 析鱼 (xiyuecho)
+MIT © 析鱼之声 (xiyuecho)

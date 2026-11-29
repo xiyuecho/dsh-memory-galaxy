@@ -1,5 +1,10 @@
 # 更新记录
 
+## 0.1.6
+
+- **改：署名统一成「析鱼之声（xiyuecho）」。** 之前写成「析鱼 / xiyuecho」把两个名字混成一个了。
+  准确说法是：析鱼 = 作者，echo = 回响，合起来才是 xiyuecho。README / LICENSE / package.json 的 author 一起改准。
+
 ## 0.1.5
 
 真机反馈三连修（都来自第一个真实用户）：
