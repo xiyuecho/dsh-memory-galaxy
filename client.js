@@ -20,6 +20,12 @@ window.__ModuleLoader__.load({
 
     let vizCache = '';
     let vizPromise = null;
+    /* 最近一次成功拿到的星图数据 + 它的「戳」。
+       为什么要缓存：切全屏会重挂载一次，重挂载时万一拿不到 sessionId 就会退回内嵌数据——
+       而发布版的内嵌数据是空的（为隐私抹掉了），于是"点全屏就变空白"。
+       有了这份缓存，重挂载先画上次的数据，不会空白。 */
+    let galaxyCache = null;
+    let galaxyStamp = '';
     function inflateB64(b64) {
       const bin = atob(b64);
       const bytes = new Uint8Array(bin.length);
@@ -120,6 +126,18 @@ function mountGalaxy() { throw new Error('本构建未内联 canvas 引擎（视
 
     let wfSvc = null;
     let sessionsSvc = null;
+
+    /* ---------- 星图「戳」：几十字节，用来看记忆有没有变过 ---------- */
+    async function fetchStamp(wf, sid) {
+      try {
+        const raw = unwrap(await wf.readBytes(sid, 'memory/.galaxy.stamp', {}, undefined));
+        const payload = raw && typeof raw === 'object' && 'data' in raw ? raw.data : raw;
+        const b = toBytes(payload);
+        return b ? new TextDecoder().decode(b).trim() : '';
+      } catch (e) {
+        return '';   // 文件不存在很正常（还没写过记忆）
+      }
+    }
 
     /* sessionId 的三条来源：props（conversation.view 有）→ sessions 服务（侧栏也有）→ boot/URL */
     function currentSid(props) {
@@ -226,7 +244,7 @@ function mountGalaxy() { throw new Error('本构建未内联 canvas 引擎（视
       const [err, setErr] = useState('');
       const [ready, setReady] = useState(false);   // 首帧淡入：挂载后再亮，避免启动闪烁
       const [viz, setViz] = useState(vizCache);    // 解压后的 viz.html；已缓存则首帧就有
-      const [galaxy, setGalaxy] = useState(null);  // 当前工作区的 live 星图数据（读不到就用内联那份）
+      const [galaxy, setGalaxy] = useState(galaxyCache);  // 先用上次的数据，避免重挂载空白
 
       /* 解压内嵌网页。一次解压，全局缓存：切标签、重复挂载都不再解。 */
       useEffect(() => {
@@ -253,10 +271,43 @@ function mountGalaxy() { throw new Error('本构建未内联 canvas 引擎（视
           if (!sid) return;
           try {
             const D = await fetchGalaxy(wfSvc, sid);
-            if (alive && D && Array.isArray(D.nodes)) setGalaxy(D);
+            if (alive && D && Array.isArray(D.nodes)) {
+              galaxyCache = D;
+              setGalaxy(D);
+              galaxyStamp = await fetchStamp(wfSvc, sid);
+            }
           } catch (e) { /* 读不到就用内联那份，不打扰用户 */ }
         })();
         return () => { alive = false; };
+      }, []);
+
+      /* 记忆变了就自动重画：每 10 秒读一次「戳」（几十字节），变了才去拉完整星图。
+         没有这一步，AI 写完记忆你看到的还是旧图——真机踩过。 */
+      useEffect(() => {
+        let alive = true;
+        const tick = async () => {
+          if (!alive || !wfSvc) return;
+          if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+          const sid = currentSid(props);
+          if (!sid) return;
+          const t = await fetchStamp(wfSvc, sid);
+          if (!alive || !t) return;
+          if (!galaxyStamp) { galaxyStamp = t; return; }
+          if (t === galaxyStamp) return;
+          galaxyStamp = t;
+          try {
+            const D = await fetchGalaxy(wfSvc, sid);
+            if (alive && D && Array.isArray(D.nodes)) { galaxyCache = D; setGalaxy(D); }
+          } catch (e) { /* ignore */ }
+        };
+        const id = setInterval(tick, 10000);
+        const onVis = () => { if (document.visibilityState === 'visible') tick(); };
+        try { document.addEventListener('visibilitychange', onVis); } catch (e) { /* ignore */ }
+        return () => {
+          alive = false;
+          clearInterval(id);
+          try { document.removeEventListener('visibilitychange', onVis); } catch (e) { /* ignore */ }
+        };
       }, []);
 
       useEffect(() => {
@@ -532,7 +583,7 @@ function mountGalaxy() { throw new Error('本构建未内联 canvas 引擎（视
       inject: ['slots'],
       apply(ctx) {
         /* 构建戳 + 槽位清单：既方便真机核对"跑的是哪一版"，也用来确认侧栏入口是否真的注册上了 */
-        const BUILD = '11-29 20:55';
+        const BUILD = '11-29 21:36';
         try { window.__MG_BUILD__ = BUILD; } catch { /* ignore */ }
         const slots = [];
         window.__MG_SLOTS__ = slots;

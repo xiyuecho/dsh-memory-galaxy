@@ -510,6 +510,16 @@ function makeHarvestTool(root) {
         if (v.action === "mark") {
           return [{ type: "text", text: `已标记 ${v.total} 个会话为「总结过」` }];
         }
+        if (!v.total) {
+          return [{
+            type: "text",
+            text: "这个工作区没有可用的历史会话（0 个）。\n" +
+              "如果你确定有历史对话，最可能是插件的 config.root 没指对——它必须等于当前工作区路径，\n" +
+              "填在 profile 的 cordis.patch.yml 里：\n" +
+              "  - id: memory-galaxy\n    config:\n      root: '你的工作区路径'\n" +
+              "另一种可能：那些会话属于别的工作区，按设计不会串过来。",
+          }];
+        }
         const lines = [`历史会话共 ${v.total} 个，下面列出最近 ${v.sessions.length} 个（未总结 ${v.unharvested} 个）：`];
         for (const s of v.sessions) {
           lines.push(`- ${s.sessionId.slice(0, 16)} ｜ ${s.daysAgo} 天前 ｜ ${s.userMsgs} 问 ${s.turns} 轮 ｜ ${s.harvested ? "已总结" : "未总结"} ｜ ${s.title}`);
