@@ -1,0 +1,8 @@
+# 记忆星系的默认注册项。
+# root = 你的工作区路径（记忆存在 <root>/memory/ 下）。
+# 留空则用 DSH 进程的工作目录；建议显式填上，例如 root: 'D:\my-workspace'
+- insert:
+    - id: memory-galaxy
+      name: '@xiyuecho/dsh-memory-galaxy'
+      config:
+        root: ''

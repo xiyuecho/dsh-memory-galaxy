@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <defs>
+    <radialGradient id="core" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fffbe8"/>
+      <stop offset="45%" stop-color="#ffe066"/>
+      <stop offset="100%" stop-color="#ff9a1a" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="haze" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#8fd3ff" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#8fd3ff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="256" height="256" rx="56" fill="#070a12"/>
+  <rect x="3" y="3" width="250" height="250" rx="54" fill="none" stroke="#26324a" stroke-width="3"/>
+
+  <circle cx="128" cy="128" r="92" fill="url(#haze)"/>
+
+  <!-- 轨道 -->
+  <ellipse cx="128" cy="128" rx="86" ry="34" fill="none" stroke="#2f6f9e" stroke-width="2" opacity="0.55"/>
+  <ellipse cx="128" cy="128" rx="60" ry="88" fill="none" stroke="#2f6f9e" stroke-width="2" opacity="0.35"
+           transform="rotate(28 128 128)"/>
+
+  <!-- 记忆环（空心，状态色） -->
+  <circle cx="214" cy="128" r="9" fill="none" stroke="#ff3b4e" stroke-width="3.4"/>
+  <circle cx="70" cy="74" r="7" fill="none" stroke="#ffc24d" stroke-width="3.2"/>
+  <circle cx="186" cy="196" r="7" fill="none" stroke="#b06bff" stroke-width="3.2"/>
+  <circle cx="52" cy="168" r="6" fill="none" stroke="#2f6f9e" stroke-width="3"/>
+
+  <!-- 实体点 -->
+  <circle cx="92" cy="150" r="3.4" fill="#cfeeff"/>
+  <circle cx="164" cy="88" r="3.4" fill="#cfeeff"/>
+  <circle cx="150" cy="182" r="3" fill="#cfeeff" opacity="0.8"/>
+
+  <!-- 中心恒星 -->
+  <circle cx="128" cy="128" r="34" fill="url(#core)"/>
+  <circle cx="128" cy="128" r="13" fill="#ffe066"/>
+  <circle cx="128" cy="128" r="5.4" fill="#fffdf0"/>
+</svg>

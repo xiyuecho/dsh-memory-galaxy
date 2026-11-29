@@ -1,0 +1,57 @@
+{
+  "name": "@xiyuecho/dsh-memory-galaxy",
+  "version": "0.1.2",
+  "description": "记忆星系 —— DSH 的长期记忆系统：会衰减、会变急、会疼。带一张能转的 3D 星图。",
+  "type": "module",
+  "license": "MIT",
+  "author": {
+    "name": "析鱼",
+    "url": "https://github.com/xiyuecho"
+  },
+  "homepage": "https://github.com/xiyuecho/dsh-memory-galaxy#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiyuecho/dsh-memory-galaxy.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xiyuecho/dsh-memory-galaxy/issues"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "memory",
+    "long-term-memory",
+    "visualization",
+    "galaxy"
+  ],
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "lib",
+    "cordis.patch.yml",
+    "locale/*.json",
+    "docs",
+    "icon.svg",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    }
+  }
+}
