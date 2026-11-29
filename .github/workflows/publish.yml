@@ -1,0 +1,41 @@
+name: publish
+
+# 打 tag（v0.1.3、v0.2.0…）就自动发布到 npm。
+# 用的是 npm 的 Trusted Publishing（OIDC），不需要任何令牌，也不用人守着。
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: read
+  # 这两行是 OIDC 的前提：没有 id-token，npm 认不出这是可信流水线
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          registry-url: 'https://registry.npmjs.org'
+
+      # Trusted Publishing 需要 npm >= 11.5.1
+      - name: Use the latest npm
+        run: npm install -g npm@latest
+
+      - name: Check the version matches the tag
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          TAG=${GITHUB_REF_NAME#v}
+          echo "package.json = $PKG / tag = $TAG"
+          if [ "$PKG" != "$TAG" ]; then
+            echo "::error::package.json 的版本（$PKG）和 tag（$TAG）不一致"
+            exit 1
+          fi
+
+      - name: Publish
+        run: npm publish --access public
