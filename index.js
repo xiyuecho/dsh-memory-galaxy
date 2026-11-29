@@ -16,7 +16,7 @@ import { loadAll } from "./lib/store.js";
 import { search } from "./lib/query.js";
 import { loadConfig, addEntry, mutateEntry, saveEntry, findByShortId, rebuildMemoryIndex } from "./lib/actions.js";
 import { fmtDay } from "./lib/index-gen.js";
-import { defaultBackupDir, ensureOnBoot, safeSync, syncToBackup, restoreFromBackup, backupStatus, countEntries, primaryMemoryDir } from "./lib/backup.js";
+import { defaultBackupDir, ensureOnBoot, safeSync, syncToBackup, restoreFromBackup, backupStatus } from "./lib/backup.js";
 import { scanSessions, readSession, markHarvested } from "./lib/harvest.js";
 import { refreshGalaxyIfStale, lastCheck as galaxyLastCheck } from "./lib/galaxy.js";
 
@@ -619,7 +619,6 @@ export function apply(ctx, config) {
       const r = await writeToolRaw.execute(a);
       try { if (!(a && a.dryRun)) safeSync(root, backupDir); } catch { /* ignore */ }
       try { if (!(a && a.dryRun)) refreshGalaxyIfStale(root, vizOpts); } catch { /* ignore */ }
-      try { if (!(a && a.dryRun)) recount(); } catch { /* ignore */ }
       return r;
     },
   });
@@ -639,42 +638,19 @@ export function apply(ctx, config) {
       refreshIndexIfStale(root);
       safeSync(root, backupDir);
       refreshGalaxyIfStale(root, vizOpts);
-      recount();
     }, 60 * 60 * 1000);
     return () => clearInterval(id);
   }, "memory-galaxy:hourly-refresh");
 
   // 把索引贴到墙上：每轮请求都在，放在 system prompt 末尾，尽量少影响前缀缓存
   const injectIndex = !(config && config.injectIndex === false);
-
-  /* 记忆库空着的时候，主动问一次要不要挖历史会话。
-     为什么放在 prompt 里而不是靠界面按钮：用户根本不知道那个按钮在哪。
-     只问一次（.harvest-nudged 记住），不唠叨。 */
-  const NUDGE_FILE = path.join(root, "memory", ".harvest-nudged");
-  let memCount = countEntries(primaryMemoryDir(root));
-  const recount = () => { try { memCount = countEntries(primaryMemoryDir(root)); } catch { /* keep */ } };
-  const nudgeText = () => [
-    "【记忆星系】这台机器上的记忆库还是空的（" + path.join(root, "memory", "entries") + " 里一条都没有）。",
-    "如果用户提到过以前做过什么，或者你觉得他的历史会话里可能有值得长期记住的东西，",
-    "请主动问一句：「要不要我把你过去的会话翻一遍，把值得记住的东西写进记忆？」",
-    "用户同意后：先 memory_harvest action=scan，挑几个有内容的用 action=read 取稿子，",
-    "再用 memory_write 逐条写——只写结论，别记流水账；写完调 action=mark 标记已总结。",
-    "用户不需要就别再提。",
-  ].join("");
-
   if (injectIndex) {
     ctx.effect(() => ctx.systemPrompt.context({
       name: "dsh:memory_index",
       order: 900,
       text: () => {
         const text = readIndex(root);
-        if (!text) {
-          if (memCount === 0 && !fs.existsSync(NUDGE_FILE)) {
-            try { fs.writeFileSync(NUDGE_FILE, new Date().toISOString(), "utf8"); } catch { /* ignore */ }
-            return nudgeText();
-          }
-          return "";
-        }
+        if (!text) return "";
         return "以下是你的长期记忆索引（memory.md 原文，由 groom.py 生成）。" +
           "未闭环的事越拖越靠前；疤痕是永不遗忘的教训；热的是最近该记得的；其余要用 memory_search 去翻。\n\n" +
           text;
