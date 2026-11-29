@@ -289,6 +289,7 @@ function makeWriteTool(root) {
         title: { type: "string", description: "add：标题" },
         body: { type: "string", description: "add：正文，一两句话的结论" },
         kind: { type: "string", description: "add：fact / decision / lesson，默认 fact" },
+        date: { type: "string", description: "add：这条记忆实际发生的日期 YYYY-MM-DD。补记旧事时一定要填，否则会被当成今天发生的（衰减从今天起算、时间布局也会挤在今天就这颗星上）。不填=今天。" },
         importance: { type: "number", description: "add：重要度 1-5，默认 3" },
         pending: { type: "boolean", description: "add：是否未闭环（待办）" },
         scar: { type: "boolean", description: "add：是否疤痕（永不遗忘的硬约束）" },
@@ -328,6 +329,7 @@ function makeWriteTool(root) {
         const r = addEntry(root, {
           entries, dryRun,
           title: a.title, body: a.body || "", kind: a.kind || "fact",
+          date: a.date || "",
           importance: a.importance == null ? 3 : a.importance,
           pending: !!a.pending, scar: !!a.scar, promise: !!a.due, due: a.due || "",
         });
