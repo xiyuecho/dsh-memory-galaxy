@@ -589,6 +589,49 @@ function refreshIndexIfStale(root) {
 /** 索引文本的缓存：内容没变就复用同一个字符串，保证 prompt 前缀稳定 */
 let idxCache = { sig: "", text: "" };
 
+/* ---------- 「今天记了没」——给模型一点时间感 ----------
+ * 每轮都扫 350 个文件太贵，缓存 60 秒；写入后主动作废。
+ * 条目 id 前缀是写入日期（m-YYYYMMDD-xxxx），所以数文件名就够了。 */
+let writeStats = { at: 0, todayCount: 0, lastAgoMin: -1 };
+function refreshWriteStats(root) {
+  const now = Date.now();
+  if (now - writeStats.at < 60000) return;
+  let today = 0;
+  let newest = 0;
+  const day = new Date();
+  const stamp = "m-" + day.getFullYear() + String(day.getMonth() + 1).padStart(2, "0") + String(day.getDate()).padStart(2, "0");
+  const dir = path.join(root, "memory", "entries");
+  try {
+    for (const f of fs.readdirSync(dir)) {
+      if (!f.endsWith(".md")) continue;
+      if (f.startsWith(stamp)) today += 1;
+      try {
+        const st = fs.statSync(path.join(dir, f));
+        if (st.mtimeMs > newest) newest = st.mtimeMs;
+      } catch { /* skip */ }
+    }
+  } catch { /* 目录读不了就当没记过 */ }
+  writeStats = { at: now, todayCount: today, lastAgoMin: newest ? Math.floor((now - newest) / 60000) : -1 };
+}
+function statsLine() {
+  const s = writeStats;
+  if (s.lastAgoMin < 0) return "【记录情况】记忆库刚建，还没有任何条目。\n";
+  const ago = s.lastAgoMin < 60
+    ? s.lastAgoMin + " 分钟前"
+    : Math.floor(s.lastAgoMin / 60) + " 小时前";
+  if (s.todayCount === 0) {
+    return "【记录情况】今天还没记过任何东西（最后一次写入在 " + ago + "）。这轮如果有值得留的结论，记得写。\n";
+  }
+  return "【记录情况】今天已写 " + s.todayCount + " 条，最后一次在 " + ago +
+    (s.lastAgoMin <= 5 ? "（刚记过，别重复记同一件事）" : "") + "。\n";
+}
+
+/** 每轮都贴，是**要求**不是数据：把「该不该记」放到模型眼前 */
+const MEMORY_RULE =
+  "【怎么用记忆】每轮结束前自检一次：这轮有没有下次还会用到的信息（用户的偏好、定下的方案、踩过的坑、还没办完的事）？" +
+  "有就用 memory_write action=add 写下来——只写结论一两行，别记流水账，已经记过的不要重复。" +
+  "需要细节时用 memory_search 翻旧账，别凭印象；办完的事用 action=resolve 收口。\n";
+
 /** 去掉生成时间戳（每次重建都会变，但没有信息量，留着会让缓存天天白失效） */
 function stripStamp(text) {
   return text.replace(/（\d{4}-\d{2}-\d{2} \d{2}:\d{2}）/g, "（<生成时间>）");
@@ -631,6 +674,7 @@ export function apply(ctx, config) {
       const r = await writeToolRaw.execute(a);
       try { if (!(a && a.dryRun)) safeSync(root, backupDir); } catch { /* ignore */ }
       try { if (!(a && a.dryRun)) refreshGalaxyIfStale(root, vizOpts); } catch { /* ignore */ }
+      try { if (!(a && a.dryRun)) writeStats.at = 0; } catch { /* 下一轮重新统计 */ }
       return r;
     },
   });
@@ -663,7 +707,11 @@ export function apply(ctx, config) {
       text: () => {
         const text = readIndex(root);
         if (!text) return "";
-        return "以下是你的长期记忆索引（memory.md 原文，由 groom.py 生成）。" +
+        try { refreshWriteStats(root); } catch { /* ignore */ }
+        let extra = "";
+        try { extra = statsLine(); } catch { /* ignore */ }
+        return MEMORY_RULE + extra + "\n" +
+          "以下是你的长期记忆索引（memory.md 原文，由 groom.py 生成）。" +
           "未闭环的事越拖越靠前；疤痕是永不遗忘的教训；热的是最近该记得的；其余要用 memory_search 去翻。\n\n" +
           text;
       },
