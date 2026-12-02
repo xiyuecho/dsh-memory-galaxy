@@ -1,4 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300" role="img">
+  <title>Memory Galaxy — memories orbiting a theme star</title>
   <defs>
     <radialGradient id="sky" cx="50%" cy="46%" r="72%">
       <stop offset="0%" stop-color="#16213a"/>
@@ -12,6 +13,10 @@
       <stop offset="0%" stop-color="#ffc24d" stop-opacity="0.5"/>
       <stop offset="100%" stop-color="#ffc24d" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="fade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#06090f" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#06090f" stop-opacity="0.92"/>
+    </linearGradient>
   </defs>
 
   <rect x="0" y="0" width="640" height="300" rx="16" fill="url(#sky)"/>
@@ -80,5 +85,27 @@
   <g fill="#b06bff" opacity="0.9">
     <circle cx="232" cy="112" r="2"/>
     <circle cx="424" cy="112" r="1.8"/>
+  </g>
+
+  <!-- 顶部：这是什么 -->
+  <g font-family="-apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif">
+    <text x="26" y="34" font-size="12.5" font-weight="600" fill="#c8d8f0" letter-spacing="2.6">MEMORY GALAXY</text>
+    <text x="26" y="52" font-size="10.5" fill="#6f809b" letter-spacing="0.6">359 memories · 13 theme stars</text>
+    <text x="614" y="34" font-size="10.5" fill="#6f809b" text-anchor="end">DSH plugin</text>
+    <text x="614" y="52" font-size="10.5" fill="#6f809b" text-anchor="end">plain markdown</text>
+  </g>
+
+  <!-- 底部图例 -->
+  <rect x="0" y="252" width="640" height="48" fill="url(#fade)"/>
+  <line x1="0" y1="252" x2="640" y2="252" stroke="#1c2739" stroke-width="1"/>
+  <g font-family="-apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" font-size="10.5" fill="#8ea2bd">
+    <circle cx="30" cy="277" r="4" fill="none" stroke="#ff4f63" stroke-width="2"/>
+    <text x="42" y="281">open — 越拖越亮</text>
+    <circle cx="170" cy="277" r="4" fill="none" stroke="#ffc24d" stroke-width="2"/>
+    <text x="182" y="281">hot — 最近常用</text>
+    <circle cx="310" cy="277" r="4" fill="none" stroke="#5aa9ff" stroke-width="2"/>
+    <text x="322" y="281">recent — 逐渐变暗</text>
+    <circle cx="470" cy="277" r="4" fill="none" stroke="#b06bff" stroke-width="2"/>
+    <text x="482" y="281">scar — 永不过期</text>
   </g>
 </svg>

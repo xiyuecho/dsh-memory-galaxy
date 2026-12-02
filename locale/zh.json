@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "记忆星系",
-    "description": "给 AI 助手用的长期记忆系统，带生命周期，用一张 3D 星图看得见。每条记忆就是 <root>/memory/entries 下的一个 markdown 文件，并且带着状态：未闭环的待办每多拖一天都会更显眼，疤痕永不衰减，承诺逾期后加速上涨，其余按半衰期淡出。打开对话上方的「记忆」标签可以逛这张星图，右上角「全屏」让它铺满整个窗口。新增六个工具（memory_status、memory_search、memory_read、memory_write、memory_backup、memory_harvest），并把记忆索引注入每一轮上下文。要把 config 的 root 设成你的工作区；插件只读写那个目录，另外在 ~/.dsh/memory-galaxy 留一份备份镜像。关掉这个 bundle，索引就不再注入，那些 markdown 文件原样留在原地。",
+    "description": "把 AI 的长期记忆画成一张能转的 3D 星图：常用的星星亮、拖着的星星变急、踩过的坑永远钉成紫色疤痕。记忆就是工作区里的纯 markdown 文件，零上传、可手改、可整包搬走；插件自动注入索引、自动维护，AI 自己判断该记什么。",
     "detail": "docs/DETAIL.zh.md"
   }
 }

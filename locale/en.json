@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Memory Galaxy",
-    "description": "Lifecycle-aware long-term memory for the agent, shown as a 3D star map. Each memory is a markdown file under <root>/memory/entries, and every memory carries a state: unresolved todos get more urgent every day they stay open, scars never decay, promises escalate once overdue, everything else fades on a half-life. Open the Memory tab above the conversation to explore the galaxy, or press Full screen to fill the window. Adds six tools (memory_status, memory_search, memory_read, memory_write, memory_backup, memory_harvest) and injects the memory index into every turn. Set config root to your workspace; the plugin reads and writes only that directory plus a backup mirror in ~/.dsh/memory-galaxy. Turn the bundle off and the index stops being injected — the markdown files stay exactly where they are.",
+    "description": "Your AI's long-term memory drawn as a rotatable 3D star map: memories in use glow, overdue ones turn urgent, mistakes stay pinned as purple scars. Memory is plain markdown inside your workspace — no uploads, hand-editable, portable as a folder. The plugin injects the index every turn and keeps itself in sync; the model decides what is worth remembering.",
     "detail": "docs/DETAIL.md"
   }
 }
