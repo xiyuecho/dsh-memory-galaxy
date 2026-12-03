@@ -17,7 +17,7 @@ import { search } from "./lib/query.js";
 import { loadConfig, addEntry, mutateEntry, saveEntry, findByShortId, rebuildMemoryIndex } from "./lib/actions.js";
 import { fmtDay } from "./lib/index-gen.js";
 import { defaultBackupDir, ensureOnBoot, safeSync, syncToBackup, restoreFromBackup, backupStatus } from "./lib/backup.js";
-import { scanSessions, readSession, markHarvested } from "./lib/harvest.js";
+import { scanSessions, readSession, markHarvested, newestSessionCwd } from "./lib/harvest.js";
 import { refreshGalaxyIfStale, lastCheck as galaxyLastCheck } from "./lib/galaxy.js";
 
 export const name = "dsh-memory-galaxy";
@@ -652,7 +652,19 @@ function readIndex(root) {
 }
 
 export function apply(ctx, config) {
-  const root = (config && config.root) || process.cwd();
+  /* root 的三级来源：
+   *   1) 用户显式配的 config.root —— 权威
+   *   2) 没配 → 取「最近被写过的会话」的 cwd（那才是你现在的工作区）
+   *   3) 都拿不到 → 才退回 process.cwd()
+   * 第 2 条是真实事故换来的：以前没配就写进 process.cwd()，对别人来说是
+   * `~/.dsh/profiles/desktop`，11 条记忆直接写进了 DSH 自己的配置目录。 */
+  const configuredRoot = (config && config.root) || "";
+  let guessedRoot = "";
+  if (!configuredRoot) {
+    try { guessedRoot = newestSessionCwd(); } catch { guessedRoot = ""; }
+  }
+  const root = configuredRoot || guessedRoot || process.cwd();
+  const rootSource = configuredRoot ? "config" : guessedRoot ? "auto" : "cwd";
   const backupDir = (config && config.backupDir) || defaultBackupDir();
 
   /* ===== 备份自检（在任何读操作之前）=====
@@ -710,7 +722,14 @@ export function apply(ctx, config) {
         try { refreshWriteStats(root); } catch { /* ignore */ }
         let extra = "";
         try { extra = statsLine(); } catch { /* ignore */ }
-        return MEMORY_RULE + extra + "\n" +
+        /* root 不是用户显式配的，就把这件事说出来：别人踩过的坑是记忆写进了 profile 目录 */
+        let where = "";
+        if (rootSource !== "config") {
+          where = rootSource === "auto"
+            ? "【记忆库位置】" + root + "（未配置 root，自动跟随最近使用的会话工作区；建议在 cordis.patch.yml 里显式写上 root）\n"
+            : "【记忆库位置】" + root + "（⚠ 连自动识别工作区都失败了，暂用进程目录；请务必在 cordis.patch.yml 里配置 root）\n";
+        }
+        return MEMORY_RULE + where + extra + "\n" +
           "以下是你的长期记忆索引（memory.md 原文，由 groom.py 生成）。" +
           "未闭环的事越拖越靠前；疤痕是永不遗忘的教训；热的是最近该记得的；其余要用 memory_search 去翻。\n\n" +
           text;
