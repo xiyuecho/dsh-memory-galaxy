@@ -685,16 +685,19 @@ function seedIfEmpty(root) {
     }
     const r = addEntry(root, {
       entries: [],
-      title: "记忆星系已就绪（这条是插件自带的示范，随时可以删）",
+      title: "第一次用：问用户要不要把以前的对话整理成记忆",
       kind: "fact",
       importance: 3,
+      /* 做成未闭环：它会一直出现在每一轮的索引里，模型就不会忘。
+         用户点头或摇头之后 resolve 掉，它会自然衰减、最后归档——不留垃圾。 */
+      pending: true,
       body:
-        "你现在有长期记忆了。用法就四条：\n" +
-        "1) 值得留下的结论用 memory_write action=add 记下来——只写结论一两行，别记流水账，记过的别重复；\n" +
-        "2) 想不起旧事用 memory_search 翻，别凭印象；\n" +
-        "3) 没办完的事标 pending；有明确截止日的再填 due，它会变成「承诺」，逾期会越拖越急；\n" +
-        "4) 踩过的坑标 scar，它永不衰减。\n" +
-        "办完的事用 memory_write action=resolve 收口。这条示范本身可以删（删 memory/entries 下对应的文件即可）。",
+        "这是插件装好后自动种下的引导待办，处理完就 memory_write action=resolve 它。\n" +
+        "本轮如果还没问过，就问用户一句：「要不要我把你以前的对话整理成长期记忆？」\n" +
+        "- 用户同意 → 用 memory_harvest 扫历史会话，挑值得留的写进来，写完 resolve 这条；\n" +
+        "- 用户拒绝、或者说以后再说 → 也 resolve 这条，别再问第二遍。\n" +
+        "另外记住四条用法：值得留的结论用 action=add（只写结论，别重复）；想不起旧事用 memory_search 翻；" +
+        "没办完标 pending，有截止日再填 due（会变成「承诺」，越拖越急）；踩过的坑标 scar，永不衰减。",
     });
     fs.writeFileSync(mark, new Date().toISOString() + "\n", "utf8");
     return r.id;
