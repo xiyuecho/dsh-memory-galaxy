@@ -1,6 +1,6 @@
 {
   "name": "@xiyuecho/dsh-memory-galaxy",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "记忆星系 —— DSH 的长期记忆系统：会衰减、会变急、会疼。带一张能转的 3D 星图。",
   "type": "module",
   "license": "MIT",
