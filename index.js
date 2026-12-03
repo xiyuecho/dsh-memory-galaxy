@@ -722,7 +722,6 @@ export function apply(ctx, config) {
       order: 900,
       text: () => {
         const text = readIndex(root);
-        if (!text) return "";
         try { refreshWriteStats(root); } catch { /* ignore */ }
         let extra = "";
         try { extra = statsLine(); } catch { /* ignore */ }
@@ -732,6 +731,16 @@ export function apply(ctx, config) {
           where = rootSource === "auto"
             ? "【记忆库位置】" + root + "（未配置 root，自动跟随最近使用的会话工作区；建议在 cordis.patch.yml 里显式写上 root）\n"
             : "【记忆库位置】" + root + "（⚠ 连自动识别工作区都失败了，暂用进程目录；请务必在 cordis.patch.yml 里配置 root）\n";
+        }
+        /* 空库同样要注入规则。以前这里是 `if (!text) return ""`：
+           新用户装完插件、库里一条都没有，于是整段注入为空——
+           模型压根不知道有记忆系统，永远不会主动写，库就永远空着。
+           “别人用着不主动”的根因就在这一行。 */
+        if (!text) {
+          return MEMORY_RULE + where + extra + "\n" +
+            "【记忆库还是空的】这个工作区目前没有任何记忆。这不是出错，是还没开始记。\n" +
+            "从现在这轮起就可以往里写：遇到值得留下的结论就 memory_write action=add；" +
+            "如果用户希望把以前的对话也整理进来，用 memory_harvest 扫一遍历史会话，读完稿子再挑值得记的写。\n";
         }
         return MEMORY_RULE + where + extra + "\n" +
           "以下是你的长期记忆索引（memory.md 原文，由 groom.py 生成）。" +
