@@ -655,6 +655,54 @@ function readIndex(root) {
   }
 }
 
+/**
+ * 首次使用时种一条「示范记忆」。
+ *
+ * 为什么：空库时模型收不到任何索引，它不知道这个系统是活的、也不知道怎么用。
+ * 种一条之后，每一轮注入里都有一条真实记忆——模型看到「我有一条」，才会接着写。
+ * 只种一次（.seeded 标记），用户删掉也不会再长出来。
+ */
+function seedIfEmpty(root) {
+  try {
+    const mem = path.join(root, "memory");
+    const mark = path.join(mem, ".seeded");
+    if (fs.existsSync(mark)) return "";
+    const dir = path.join(mem, "entries");
+    fs.mkdirSync(dir, { recursive: true });
+    const existing = fs.readdirSync(dir).filter((f) => f.endsWith(".md"));
+    if (existing.length) return "";
+    /* 顺手落一份 config.json：没有它的人（没跑过 groom.py）会一直吃代码里的兜底值，
+       而且想调半衰期/索引长度时找不到东西改。 */
+    const cfgFile = path.join(mem, "config.json");
+    if (!fs.existsSync(cfgFile)) {
+      fs.writeFileSync(cfgFile, JSON.stringify({
+        halfLifeDays: 30, archiveThreshold: 1.2, minAgeDaysBeforeArchive: 14,
+        maxIndexEntries: 10, hotThreshold: 2.5, maxPendingEntries: 10,
+        pendingScoreCap: 60, mergeSimilarity: 0.72, mergeSameNumbersSimilarity: 0.92,
+        minCompareLength: 20, summaryChars: 60, promiseScoreCap: 120,
+        maxScarEntries: 8, maxPromiseEntries: 8,
+      }, null, 2) + "\n", "utf8");
+    }
+    const r = addEntry(root, {
+      entries: [],
+      title: "记忆星系已就绪（这条是插件自带的示范，随时可以删）",
+      kind: "fact",
+      importance: 3,
+      body:
+        "你现在有长期记忆了。用法就四条：\n" +
+        "1) 值得留下的结论用 memory_write action=add 记下来——只写结论一两行，别记流水账，记过的别重复；\n" +
+        "2) 想不起旧事用 memory_search 翻，别凭印象；\n" +
+        "3) 没办完的事标 pending；有明确截止日的再填 due，它会变成「承诺」，逾期会越拖越急；\n" +
+        "4) 踩过的坑标 scar，它永不衰减。\n" +
+        "办完的事用 memory_write action=resolve 收口。这条示范本身可以删（删 memory/entries 下对应的文件即可）。",
+    });
+    fs.writeFileSync(mark, new Date().toISOString() + "\n", "utf8");
+    return r.id;
+  } catch {
+    return "";   // 种不进去不影响主流程
+  }
+}
+
 export function apply(ctx, config) {
   /* root 的三级来源：
    *   1) 用户显式配的 config.root —— 权威
@@ -675,6 +723,10 @@ export function apply(ctx, config) {
    * 主目录空、备份有 → 先回填，接上就是完整的星图；主目录有内容 → 顺手同步一份到备份。
    * 换工作区 / 插件被禁用过 / 目录被误删，都靠这一步救回来。 */
   const boot = ensureOnBoot(root, backupDir);
+
+  /* 回填之后如果还是空的，就种一条示范记忆——否则模型每轮收到的注入是空的，
+     它不知道有记忆系统，也就永远不会写（新用户“不主动”的根因）。 */
+  const seeded = seedIfEmpty(root);
 
   /* 星图数据（memory/.galaxy.json）由插件自己算 —— 不再依赖 memory/viz.py。
      别人装插件没有 Python 也能出图，这是能发布的前提。
